@@ -1,0 +1,1803 @@
+# Each entry: id, class, kind, title, source, year, url, summary, root_cause, takeaway.
+# kind is one of: incident, research, talk, advisory, guide, standard.
+# Run `python3 scripts/build_index.py` after editing to regenerate docs/.
+
+# Access control and IDOR
+
+- id: first-american-document-exposure
+  class: access-control
+  kind: incident
+  title: First American Financial exposed title insurance records
+  source: KrebsOnSecurity
+  year: 2019
+  url: https://krebsonsecurity.com/2019/05/first-american-financial-corp-leaked-hundreds-of-millions-of-title-insurance-records/
+  summary: >-
+    Document links on the company website pointed at records by sequential
+    number. Anyone with one link could read other customers' documents, which
+    included bank account details and identity documents. Reporting put the
+    number of exposed records at around 885 million.
+  root_cause: >-
+    No authentication or ownership check on document retrieval. The only thing
+    protecting a record was that nobody had changed the number in the URL.
+  takeaway: >-
+    Authorize every object fetch against the caller, including links sent by
+    email. Random identifiers are defense in depth, not access control. Alert on
+    one client reading many sequential objects.
+
+- id: usps-informed-visibility-api
+  class: access-control
+  kind: incident
+  title: USPS Informed Visibility API exposed account data
+  source: KrebsOnSecurity
+  year: 2018
+  url: https://krebsonsecurity.com/2018/11/usps-site-exposed-data-on-60-million-users/
+  summary: >-
+    An API behind the USPS website let any logged in user query account
+    details of other users, affecting data on roughly 60 million accounts. A
+    researcher had reported the issue a year earlier.
+  root_cause: >-
+    The API trusted identifiers and search parameters supplied by the client
+    and did not check that the caller was allowed to see the matching accounts.
+  takeaway: >-
+    Object level checks belong in the API, not in the web page that calls it.
+    Reject broad or wildcard queries from ordinary users, and have a working
+    path for external vulnerability reports.
+
+- id: cisa-aa23-208a-idor
+  class: access-control
+  kind: advisory
+  title: Preventing Web Application Access Control Abuse (AA23-208A)
+  source: CISA, NSA, and ACSC
+  year: 2023
+  url: https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-208a
+  summary: >-
+    Joint government advisory on IDOR, written because these flaws kept showing
+    up in breaches of personal, financial, and health data. Has separate
+    guidance for vendors, developers, and organizations running web apps.
+  root_cause: >-
+    Applications that accept an identifier from the client and return the
+    object without checking authentication and authorization for that object.
+  takeaway: >-
+    Use secure by design defaults, check authorization on every request that
+    touches an object, use automated tooling and code review to find missing
+    checks, and include IDOR in penetration test scope.
+
+- id: owasp-a01-2021
+  class: access-control
+  kind: standard
+  title: OWASP Top 10 A01:2021 Broken Access Control
+  source: OWASP
+  year: 2021
+  url: https://top10.owasp.org/A01_2021-Broken_Access_Control/
+  summary: >-
+    The top category in the 2021 list, with mapped CWEs, common patterns such as
+    metadata tampering and force browsing, and prevention guidance.
+  root_cause: >-
+    Access rules enforced in the client, missing on some routes, or written
+    separately in every handler so they drift.
+  takeaway: >-
+    Deny by default, enforce in trusted server side code, model ownership
+    explicitly, log access control failures, and rate limit APIs.
+
+- id: owasp-idor-cheat-sheet
+  class: access-control
+  kind: guide
+  title: Insecure Direct Object Reference Prevention Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2023
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html
+  summary: >-
+    Short, practical page on preventing IDOR, including why indirect references
+    and complex identifiers help but do not replace an access check.
+  root_cause: >-
+    Lookups by identifier with no scoping to the current user or tenant.
+  takeaway: >-
+    Scope queries to the caller (for example, look objects up through the
+    user's own collection) and add access control checks for every object.
+
+- id: owasp-authorization-cheat-sheet
+  class: access-control
+  kind: guide
+  title: Authorization Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2023
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
+  summary: >-
+    Covers least privilege, deny by default, checks on every request, RBAC
+    versus ABAC and ReBAC, and how to test authorization logic.
+  root_cause: >-
+    Authorization scattered through handlers with no central policy and no
+    tests that try one user's request against another user's data.
+  takeaway: >-
+    Centralize policy decisions, prefer attribute or relationship based models
+    for multi-tenant data, and write automated tests for cross user access.
+
+- id: portswigger-access-control
+  class: access-control
+  kind: guide
+  title: Access control vulnerabilities and privilege escalation
+  source: PortSwigger Web Security Academy
+  year: 2024
+  url: https://portswigger.net/web-security/access-control
+  summary: >-
+    Free learning material with labs covering vertical, horizontal, and context
+    dependent access control flaws. Useful for training developers to recognize
+    the pattern in their own code.
+  root_cause: >-
+    Decisions based on values the client controls, such as role flags,
+    referer headers, or hidden URLs.
+  takeaway: >-
+    Never rely on obscurity or client state. Enforce one access control
+    mechanism across the app and test it with two accounts of different roles.
+
+# Authentication and session management
+
+- id: uber-2022-mfa-fatigue
+  class: auth-session
+  kind: incident
+  title: Uber security update on the September 2022 breach
+  source: Uber
+  year: 2022
+  url: https://www.uber.com/newsroom/security-update/
+  summary: >-
+    An attacker bought a contractor's corporate password, then sent repeated
+    MFA push requests until one was accepted. From there they reached other
+    employee accounts and internal tools including Slack and the bug bounty
+    dashboard.
+  root_cause: >-
+    Push based MFA with no number matching or rate limits, and internal access
+    that let one compromised account reach several sensitive tools.
+  takeaway: >-
+    Move privileged and workforce access to phishing resistant MFA, limit and
+    alert on repeated push prompts, and require re-authentication for high
+    impact internal tools.
+
+- id: cloudflare-2022-sms-phishing
+  class: auth-session
+  kind: incident
+  title: The mechanics of a sophisticated phishing scam and how we stopped it
+  source: Cloudflare
+  year: 2022
+  url: https://blog.cloudflare.com/2022-07-sms-phishing-attacks/
+  summary: >-
+    Cloudflare employees received the same SMS phishing campaign that hit
+    Twilio. Some entered credentials on the fake page, but the attack failed
+    because every employee used FIDO2 hardware keys.
+  root_cause: >-
+    The campaign relied on relaying passwords and one time codes in real time.
+    That works against TOTP and SMS codes but not against origin bound
+    authenticators.
+  takeaway: >-
+    FIDO2 or passkeys stop real time phishing relays. Pair them with fast
+    takedown of lookalike domains and endpoint checks for dropped payloads.
+
+- id: circleci-2023-incident
+  class: auth-session
+  kind: incident
+  title: CircleCI incident report for January 4, 2023
+  source: CircleCI
+  year: 2023
+  url: https://circleci.com/blog/jan-4-2023-incident-report/
+  summary: >-
+    Malware on an engineer's laptop stole a valid SSO session cookie that was
+    already backed by 2FA. The attacker used it to reach production systems and
+    take customer environment variables, tokens, and keys.
+  root_cause: >-
+    Long lived session cookies that could be replayed from another device, and
+    production access that did not require fresh authentication.
+  takeaway: >-
+    Shorten session lifetime for production access, bind sessions to managed
+    devices where you can, and plan for customer secret rotation as part of
+    incident response.
+
+- id: okta-2023-support-incident-closure
+  class: auth-session
+  kind: incident
+  title: Okta October 2023 security incident investigation closure
+  source: Okta
+  year: 2024
+  url: https://sec.okta.com/articles/harfiles/
+  summary: >-
+    Closing post on the incident in which an attacker accessed Okta's support
+    case system and downloaded files customers had uploaded, including browser
+    HAR files that contained live session tokens. Lists the session and admin
+    hardening features Okta shipped afterwards.
+  root_cause: >-
+    Session tokens shared in troubleshooting files, stored in a support system,
+    and still valid when stolen.
+  takeaway: >-
+    Sanitize HAR files before sharing, treat support uploads as sensitive data,
+    bind admin sessions to network or device, and require step up MFA for
+    high impact admin actions.
+
+- id: auth0-jwt-library-flaws
+  class: auth-session
+  kind: research
+  title: Critical vulnerabilities in JSON Web Token libraries
+  source: Auth0
+  year: 2015
+  url: https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/
+  summary: >-
+    Showed that several JWT libraries let the token header decide which
+    algorithm to verify with, including accepting unsigned tokens or confusing
+    an RSA public key with an HMAC secret.
+  root_cause: >-
+    Verification code that trusted the alg value inside the token it was
+    supposed to be verifying.
+  takeaway: >-
+    Configure the expected algorithm and key on the server, reject anything
+    else, and use a maintained library with safe defaults.
+
+- id: portswigger-jwt
+  class: auth-session
+  kind: guide
+  title: JWT attacks
+  source: PortSwigger Web Security Academy
+  year: 2024
+  url: https://portswigger.net/web-security/jwt
+  summary: >-
+    Learning material on how JWT validation goes wrong, with a prevention
+    section covering signature checks, algorithm pinning, and header parameters
+    such as jku and kid.
+  root_cause: >-
+    Libraries or custom code that skip signature verification, accept attacker
+    chosen keys, or trust header parameters without restriction.
+  takeaway: >-
+    Verify every token signature with a server pinned algorithm, allowlist key
+    sources, and check exp, aud, and iss.
+
+- id: nist-800-63b-4
+  class: auth-session
+  kind: standard
+  title: NIST SP 800-63B Authentication and Authenticator Management
+  source: NIST
+  year: 2025
+  url: https://pages.nist.gov/800-63-4/sp800-63b.html
+  summary: >-
+    The US federal baseline for authenticators, assurance levels, password
+    rules, phishing resistance, and session management. Widely used outside
+    government as a reference for password and MFA policy.
+  root_cause: >-
+    Password and MFA policies built on habit (forced rotation, composition
+    rules) rather than evidence.
+  takeaway: >-
+    Allow long passwords, check them against breached lists, drop periodic
+    rotation, and offer phishing resistant options for higher assurance.
+
+- id: owasp-authentication-cheat-sheet
+  class: auth-session
+  kind: guide
+  title: Authentication Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
+  summary: >-
+    Covers user IDs, password storage and strength, generic error messages,
+    re-authentication, brute force protection, and MFA.
+  root_cause: >-
+    Login flows that leak account existence, lack throttling, or skip
+    re-authentication for sensitive changes.
+  takeaway: >-
+    Use generic login errors, throttle by account and source, and re-check
+    credentials before changing email, password, or MFA.
+
+- id: owasp-session-management-cheat-sheet
+  class: auth-session
+  kind: guide
+  title: Session Management Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+  summary: >-
+    Session ID properties, cookie attributes, lifetime and idle timeouts,
+    renewal after login, and server side invalidation.
+  root_cause: >-
+    Sessions that never expire, are not rotated on login, or survive logout.
+  takeaway: >-
+    Rotate the session on privilege change, set Secure, HttpOnly, and SameSite,
+    enforce idle and absolute timeouts, and invalidate on the server.
+
+- id: owasp-mfa-cheat-sheet
+  class: auth-session
+  kind: guide
+  title: Multifactor Authentication Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+  summary: >-
+    Compares factor types, explains when to require MFA, and covers recovery
+    and reset flows, which are often the weak point.
+  root_cause: >-
+    MFA that can be reset or skipped through a weaker recovery path.
+  takeaway: >-
+    Protect MFA enrollment and reset as strongly as login itself and prefer
+    phishing resistant factors.
+
+- id: owasp-forgot-password-cheat-sheet
+  class: auth-session
+  kind: guide
+  title: Forgot Password Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
+  summary: >-
+    How to build a reset flow that does not leak account existence, uses
+    single use expiring tokens, and does not trust the Host header for links.
+  root_cause: >-
+    Reset tokens that are guessable, reusable, long lived, or sent to a host
+    taken from the request.
+  takeaway: >-
+    Use random single use tokens with short expiry, build reset links from
+    configuration, and notify the user when a reset happens.
+
+- id: owasp-a07-2021
+  class: auth-session
+  kind: standard
+  title: OWASP Top 10 A07:2021 Identification and Authentication Failures
+  source: OWASP
+  year: 2021
+  url: https://top10.owasp.org/A07_2021-Identification_and_Authentication_Failures/
+  summary: >-
+    The authentication category of the 2021 list, covering credential stuffing,
+    weak recovery, missing MFA, and session handling.
+  root_cause: >-
+    Weak or missing controls around credentials and sessions.
+  takeaway: >-
+    MFA, breached password checks, throttling, and proper session lifecycle.
+
+- id: portswigger-authentication
+  class: auth-session
+  kind: guide
+  title: Authentication vulnerabilities
+  source: PortSwigger Web Security Academy
+  year: 2024
+  url: https://portswigger.net/web-security/authentication
+  summary: >-
+    Learning material with labs on password based login, MFA, and other
+    authentication mechanisms, plus a section on securing them.
+  root_cause: >-
+    Logic gaps between authentication steps and inconsistent error handling.
+  takeaway: >-
+    Treat every step of a multi step login as a separate check that must pass,
+    and keep responses uniform.
+
+# Server side request forgery
+
+- id: capital-one-2019
+  class: ssrf
+  kind: incident
+  title: What we can learn from the Capital One hack
+  source: KrebsOnSecurity
+  year: 2019
+  url: https://krebsonsecurity.com/2019/08/what-we-can-learn-from-the-capital-one-hack/
+  summary: >-
+    A misconfigured web application firewall could be made to send requests to
+    the EC2 instance metadata service. The returned IAM role credentials gave
+    access to S3 data on more than 100 million people.
+  root_cause: >-
+    SSRF reaching an unauthenticated metadata endpoint, combined with an
+    instance role that could read far more data than the WAF needed.
+  takeaway: >-
+    Enforce IMDSv2, give each workload the narrowest role possible, restrict
+    egress from edge components, and alert on role credentials used from
+    unexpected places.
+
+- id: aws-imdsv2-defense-in-depth
+  class: ssrf
+  kind: guide
+  title: Defense in depth against open firewalls, reverse proxies, and SSRF with EC2 IMDS enhancements
+  source: AWS Security Blog
+  year: 2019
+  url: https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/
+  summary: >-
+    The post that introduced IMDSv2. Explains how a session token obtained with
+    a PUT request, a hop limit, and rejecting forwarded requests block most
+    SSRF and open proxy paths to instance credentials.
+  root_cause: >-
+    The original metadata service answered any simple GET from the instance,
+    so any request the instance could be tricked into making reached it.
+  takeaway: >-
+    Require IMDSv2 on all instances and launch templates, and keep the hop
+    limit at 1 unless containers truly need more.
+
+- id: aws-configure-imds
+  class: ssrf
+  kind: guide
+  title: Configure the instance metadata service options
+  source: AWS Documentation
+  year: 2024
+  url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html
+  summary: >-
+    Reference for enforcing IMDSv2, setting the hop limit, and turning the
+    metadata service off where it is not needed.
+  root_cause: >-
+    Instances launched with defaults that still allow IMDSv1.
+  takeaway: >-
+    Set account level defaults to IMDSv2 only and check for drift in config
+    monitoring.
+
+- id: orange-tsai-new-era-ssrf
+  class: ssrf
+  kind: talk
+  title: A New Era of SSRF, Black Hat USA 2017
+  source: Orange Tsai
+  year: 2017
+  url: https://blackhat.com/docs/us-17/thursday/us-17-Tsai-A-New-Era-Of-SSRF-Exploiting-URL-Parser-In-Trending-Programming-Languages.pdf
+  summary: >-
+    Showed that URL parsers in popular languages and libraries disagree about
+    which host a URL points to. Validation code and the HTTP client often use
+    different parsers, so a check can pass for one host while the request goes
+    to another.
+  root_cause: >-
+    Validating a URL with one parser and fetching it with another, and relying
+    on blocklists of hosts or IP ranges.
+  takeaway: >-
+    Parse once and pass the parsed result to the client, resolve and check the
+    IP you actually connect to, allowlist destinations, and block internal
+    ranges at the network layer too.
+
+- id: proxylogon
+  class: ssrf
+  kind: research
+  title: ProxyLogon
+  source: DEVCORE
+  year: 2021
+  url: https://proxylogon.com/
+  summary: >-
+    Disclosure site for CVE-2021-26855, a server side request forgery in the
+    Microsoft Exchange front end that let unauthenticated requests reach the
+    back end with elevated trust. It was chained with a second bug and
+    exploited at very large scale in early 2021.
+  root_cause: >-
+    A front end proxy that let request data influence which back end it called
+    and with what identity.
+  takeaway: >-
+    Patch internet facing mail and collaboration servers within days, limit
+    exposure of admin paths, and design proxies so user input never selects a
+    privileged back end target.
+
+- id: owasp-ssrf-cheat-sheet
+  class: ssrf
+  kind: guide
+  title: Server Side Request Forgery Prevention Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
+  summary: >-
+    Splits SSRF defenses into the case where you know the allowed destinations
+    and the case where users can supply any URL, with application and network
+    layer controls for each.
+  root_cause: >-
+    Features such as webhooks, URL previews, and importers that fetch arbitrary
+    user supplied URLs from inside the trusted network.
+  takeaway: >-
+    Allowlist where possible. Otherwise validate scheme and resolved IP, turn
+    off redirects, and run fetchers in an isolated network segment.
+
+- id: owasp-a10-2021
+  class: ssrf
+  kind: standard
+  title: OWASP Top 10 A10:2021 Server Side Request Forgery
+  source: OWASP
+  year: 2021
+  url: https://top10.owasp.org/A10_2021-Server-Side_Request_Forgery_(SSRF)/
+  summary: >-
+    Added to the 2021 list from the community survey. Includes network and
+    application layer prevention guidance.
+  root_cause: >-
+    Fetching remote resources without validating the destination.
+  takeaway: >-
+    Deny by default egress, sanitize and validate URLs, and do not return raw
+    responses to the client.
+
+- id: portswigger-ssrf
+  class: ssrf
+  kind: guide
+  title: Server side request forgery
+  source: PortSwigger Web Security Academy
+  year: 2024
+  url: https://portswigger.net/web-security/ssrf
+  summary: >-
+    Learning material with labs explaining SSRF impact against the server
+    itself and internal systems, and why blocklist filters fail.
+  root_cause: >-
+    Trusting requests that come from the local host or internal network.
+  takeaway: >-
+    Internal services should authenticate callers instead of trusting network
+    location.
+
+# Business logic and race conditions
+
+- id: kettle-smashing-state-machine
+  class: business-logic
+  kind: research
+  title: Smashing the state machine, the true potential of web race conditions
+  source: PortSwigger Research
+  year: 2023
+  url: https://portswigger.net/research/smashing-the-state-machine
+  summary: >-
+    Showed that sending many requests so they complete at nearly the same
+    moment makes race windows reliable to hit, and that multi step flows have
+    hidden intermediate states that can be abused. Includes a defense section.
+  root_cause: >-
+    Check then act logic spread across separate queries, and session or
+    database state that is briefly inconsistent during a workflow.
+  takeaway: >-
+    Make state changes atomic with transactions, row locks, or unique
+    constraints. Avoid mixing data from different storage layers in one
+    decision, and do not rely on session state for multi step security checks.
+
+- id: homakov-starbucks-race
+  class: business-logic
+  kind: research
+  title: Hacking Starbucks for unlimited coffee
+  source: Sakurity (Egor Homakov)
+  year: 2015
+  url: https://sakurity.com/blog/2015/05/21/starbucks.html
+  summary: >-
+    A race condition in gift card balance transfers let the same balance be
+    moved twice by sending requests in parallel. A clear, short example of
+    why money movement needs transactional logic.
+  root_cause: >-
+    Balance check and balance update done as separate, non atomic steps.
+  takeaway: >-
+    Move money inside a single database transaction with locking, use
+    idempotency keys, and reconcile balances with alerts on mismatches.
+
+- id: portswigger-logic-flaws
+  class: business-logic
+  kind: guide
+  title: Business logic vulnerabilities
+  source: PortSwigger Web Security Academy
+  year: 2024
+  url: https://portswigger.net/web-security/logic-flaws
+  summary: >-
+    Examples of flawed assumptions about user behavior, input ranges,
+    workflow order, and domain rules, with prevention guidance.
+  root_cause: >-
+    Developers assuming users follow the intended path through the UI.
+  takeaway: >-
+    Write down the business rules and enforce each one on the server. Test
+    with skipped steps, repeated steps, negative values, and out of order calls.
+
+- id: portswigger-race-conditions
+  class: business-logic
+  kind: guide
+  title: Race conditions
+  source: PortSwigger Web Security Academy
+  year: 2024
+  url: https://portswigger.net/web-security/race-conditions
+  summary: >-
+    Learning material on limit overrun and multi endpoint race conditions,
+    with a section on prevention.
+  root_cause: >-
+    Limits such as one coupon per user checked and recorded in separate steps.
+  takeaway: >-
+    Enforce limits with database constraints or atomic operations instead of
+    application side checks.
+
+- id: wstg-business-logic
+  class: business-logic
+  kind: standard
+  title: WSTG Business Logic Testing
+  source: OWASP Web Security Testing Guide
+  year: 2023
+  url: https://wstg.owasp.org/stable/4-Web_Application_Security_Testing/10-Business_Logic_Testing/
+  summary: >-
+    Test cases for data validation, request forgery, integrity checks, timing,
+    usage limits, workflow circumvention, and file upload abuse.
+  root_cause: >-
+    Missing server side enforcement of workflow rules.
+  takeaway: >-
+    Use these as a checklist when writing abuse cases for a new feature.
+
+- id: owasp-api6-2023
+  class: business-logic
+  kind: standard
+  title: API6:2023 Unrestricted Access to Sensitive Business Flows
+  source: OWASP API Security Project
+  year: 2023
+  url: https://api-security.owasp.org/editions/2023/en/0xa6-unrestricted-access-to-sensitive-business-flows/
+  summary: >-
+    Covers automated abuse of legitimate flows such as buying limited stock,
+    creating accounts, or posting content at scale.
+  root_cause: >-
+    Business flows exposed through an API with no consideration of what
+    happens when they are called by a script thousands of times.
+  takeaway: >-
+    Identify the flows that hurt the business when automated, then add device
+    fingerprinting, human checks, or velocity limits to those specific flows.
+
+- id: owasp-transaction-authorization-cheat-sheet
+  class: business-logic
+  kind: guide
+  title: Transaction Authorization Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html
+  summary: >-
+    How to require and verify a separate authorization step for sensitive
+    operations such as payments, including what the user must see and what the
+    server must bind.
+  root_cause: >-
+    Confirmation steps that can be skipped, or that are not bound to the exact
+    transaction data the user approved.
+  takeaway: >-
+    Bind the authorization to the transaction details, enforce it on the
+    server, and make each authorization single use.
+
+# OAuth, OIDC, and SAML
+
+- id: storm-0558-key-acquisition
+  class: oauth-sso
+  kind: incident
+  title: Results of major technical investigations for Storm-0558 key acquisition
+  source: Microsoft Security Response Center
+  year: 2023
+  url: https://www.microsoft.com/en-us/msrc/blog/2023/09/results-of-major-technical-investigations-for-storm-0558-key-acquisition
+  summary: >-
+    A threat actor used an acquired consumer account signing key to forge
+    tokens that were accepted for enterprise Exchange Online mailboxes.
+    Microsoft's write up, with a 2024 addendum, covers how the key may have
+    left the signing environment and why enterprise systems accepted it.
+  root_cause: >-
+    A signing key meant for consumer accounts was trusted for enterprise
+    tokens because validation did not check key scope strictly enough. Key
+    material handling outside the signing environment was also a factor.
+  takeaway: >-
+    Validate issuer, audience, and which keys are allowed for which tenants.
+    Keep signing keys in HSMs, rotate them on a schedule, and make security
+    logs available to customers by default.
+
+- id: csrb-2023-meo-review
+  class: oauth-sso
+  kind: advisory
+  title: Review of the Summer 2023 Microsoft Exchange Online Intrusion
+  source: Cyber Safety Review Board
+  year: 2024
+  url: https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion
+  summary: >-
+    Independent review of the Storm-0558 intrusion. Concludes it was
+    preventable and points to a set of security culture and key management
+    failures, with recommendations for all cloud providers.
+  root_cause: >-
+    Weak key management practices and a corporate culture that put security
+    behind feature delivery, according to the board.
+  takeaway: >-
+    Automate key rotation, track the scope of each signing key, and treat
+    identity infrastructure as the most sensitive system you run.
+
+- id: wiz-bingbang
+  class: oauth-sso
+  kind: research
+  title: BingBang, AAD misconfiguration led to Bing.com results manipulation
+  source: Wiz Research
+  year: 2023
+  url: https://www.wiz.io/blog/azure-active-directory-bing-misconfiguration
+  summary: >-
+    Several Microsoft internal applications were registered as multi-tenant in
+    Azure AD, so a user from any tenant could sign in. One of them was a Bing
+    content admin panel.
+  root_cause: >-
+    Multi-tenant app registrations where the application did not check which
+    tenant the signed in user came from.
+  takeaway: >-
+    Use single tenant registrations for internal apps. If multi-tenant is
+    needed, validate the tid and iss claims against an allowlist.
+
+- id: microsoft-claims-validation
+  class: oauth-sso
+  kind: guide
+  title: Secure applications and APIs by validating claims
+  source: Microsoft Learn
+  year: 2024
+  url: https://learn.microsoft.com/en-us/entra/identity-platform/claims-validation
+  summary: >-
+    Microsoft's guidance on which token claims an app or API must validate,
+    and which claims must not be used for authorization decisions.
+  root_cause: >-
+    Apps that validate the signature but not audience, tenant, or subject.
+  takeaway: >-
+    Validate aud, iss, and tid, and key user records on immutable identifiers
+    such as oid and tid together.
+
+- id: descope-noauth
+  class: oauth-sso
+  kind: research
+  title: nOAuth, how Microsoft OAuth misconfiguration can lead to full account takeover
+  source: Descope
+  year: 2023
+  url: https://www.descope.com/blog/post/noauth
+  summary: >-
+    Apps that used the email claim from Azure AD to match existing accounts
+    could be taken over, because that email value was editable and not
+    verified in some tenant configurations.
+  root_cause: >-
+    Using a mutable, unverified claim as the account identifier when merging
+    federated and local accounts.
+  takeaway: >-
+    Link accounts on the immutable subject identifier and issuer, never on
+    email alone, and require a verified email before any merge.
+
+- id: salt-booking-oauth
+  class: oauth-sso
+  kind: research
+  title: Traveling with OAuth, account takeover on Booking.com
+  source: Salt Security
+  year: 2023
+  url: https://salt.security/blog/traveling-with-oauth-account-takeover-on-booking-com
+  summary: >-
+    Research on the social login flow of a large travel site where loose
+    redirect URI handling allowed an authorization code to be sent to a path
+    the attacker could influence. Fixed after disclosure.
+  root_cause: >-
+    Redirect URI matching that allowed more than the exact registered value.
+  takeaway: >-
+    Register and require exact redirect URIs, use PKCE for every client, and
+    audit every page on the redirect domain that could leak a code.
+
+- id: detectify-dirty-dancing
+  class: oauth-sso
+  kind: research
+  title: Account hijacking using dirty dancing in sign-in OAuth flows
+  source: Detectify Labs (Frans Rosen)
+  year: 2022
+  url: https://labs.detectify.com/writeups/account-hijacking-using-dirty-dancing-in-sign-in-oauth-flows/
+  summary: >-
+    Showed how deliberately breaking an OAuth flow can leave codes or tokens
+    in a URL on a page that leaks them through third party scripts, analytics,
+    or loose postMessage listeners.
+  root_cause: >-
+    Pages on the login domain that expose the current URL to other origins,
+    combined with flows that do not tie the response to the original request.
+  takeaway: >-
+    Validate state and use PKCE, keep third party scripts off pages that
+    receive OAuth responses, and always check event.origin in message handlers.
+
+- id: github-ruby-saml-parser-differential
+  class: oauth-sso
+  kind: research
+  title: Sign in as anyone, bypassing SAML SSO authentication with parser differentials
+  source: GitHub Security Lab
+  year: 2025
+  url: https://github.blog/security/sign-in-as-anyone-bypassing-saml-sso-authentication-with-parser-differentials/
+  summary: >-
+    ruby-saml used two XML parsers in different parts of signature validation.
+    Because they disagreed on some documents, the signed content and the
+    content the library acted on could differ.
+  root_cause: >-
+    Different parsers for verification and for extracting assertions.
+  takeaway: >-
+    Use one parser end to end, act only on the exact node that was verified,
+    and keep SAML libraries patched quickly since they sit on the login path.
+
+- id: rfc-9700-oauth-security-bcp
+  class: oauth-sso
+  kind: standard
+  title: RFC 9700 Best Current Practice for OAuth 2.0 Security
+  source: IETF
+  year: 2025
+  url: https://datatracker.ietf.org/doc/html/rfc9700
+  summary: >-
+    The current security baseline for OAuth 2.0. Drops the implicit grant,
+    requires exact redirect URI matching, and recommends PKCE for all clients.
+  root_cause: >-
+    Older OAuth deployments built on assumptions the original spec left open.
+  takeaway: >-
+    Use this as the checklist for any OAuth client or authorization server
+    review.
+
+- id: rfc-7636-pkce
+  class: oauth-sso
+  kind: standard
+  title: RFC 7636 Proof Key for Code Exchange
+  source: IETF
+  year: 2015
+  url: https://datatracker.ietf.org/doc/html/rfc7636
+  summary: >-
+    Defines PKCE, which binds an authorization code to the client that started
+    the flow so an intercepted code is useless.
+  root_cause: >-
+    Authorization codes that can be redeemed by whoever obtains them.
+  takeaway: >-
+    Use PKCE with S256 for every client type, not only mobile apps.
+
+- id: owasp-oauth2-cheat-sheet
+  class: oauth-sso
+  kind: guide
+  title: OAuth 2.0 Protocol Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html
+  summary: >-
+    Condensed guidance for clients and authorization servers based on the
+    OAuth security best current practice.
+  root_cause: >-
+    Misconfigured clients and servers.
+  takeaway: >-
+    Quick review aid for OAuth integrations.
+
+- id: owasp-saml-cheat-sheet
+  class: oauth-sso
+  kind: guide
+  title: SAML Security Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html
+  summary: >-
+    Validation steps for SAML messages, including signature wrapping defenses,
+    schema validation, and replay protection.
+  root_cause: >-
+    Signature checks that do not cover the element the application reads.
+  takeaway: >-
+    Validate schema and signature, use absolute XPath to the signed element,
+    and enforce recipient, audience, and time window checks.
+
+- id: portswigger-oauth
+  class: oauth-sso
+  kind: guide
+  title: OAuth 2.0 authentication vulnerabilities
+  source: PortSwigger Web Security Academy
+  year: 2024
+  url: https://portswigger.net/web-security/oauth
+  summary: >-
+    Learning material on OAuth flows and how client and provider mistakes
+    lead to account takeover, with prevention advice for both sides.
+  root_cause: >-
+    Missing state checks, loose redirect URIs, and trusting unverified data
+    from the provider.
+  takeaway: >-
+    Same controls as RFC 9700, explained with examples.
+
+# API security
+
+- id: owasp-api-top10-2023
+  class: api
+  kind: standard
+  title: OWASP API Security Top 10 2023
+  source: OWASP API Security Project
+  year: 2023
+  url: https://api-security.owasp.org/editions/2023/en/0x11-t10/
+  summary: >-
+    The ten most common API risk categories, led by broken object level
+    authorization and broken authentication.
+  root_cause: >-
+    APIs designed around what the official client sends, not what any client
+    could send.
+  takeaway: >-
+    Use the list to scope API design reviews and tests.
+
+- id: owasp-api1-bola
+  class: api
+  kind: standard
+  title: API1:2023 Broken Object Level Authorization
+  source: OWASP API Security Project
+  year: 2023
+  url: https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/
+  summary: >-
+    Why object identifiers in API paths and bodies need an authorization check
+    every time, with prevention guidance.
+  root_cause: >-
+    Endpoints that trust the object ID in the request.
+  takeaway: >-
+    Use an authorization mechanism that checks the logged in user against the
+    object for every function that takes an ID, and write tests for it.
+
+- id: owasp-api3-bopla
+  class: api
+  kind: standard
+  title: API3:2023 Broken Object Property Level Authorization
+  source: OWASP API Security Project
+  year: 2023
+  url: https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/
+  summary: >-
+    Combines excessive data exposure and mass assignment. Covers APIs that
+    return or accept properties the user should not see or change.
+  root_cause: >-
+    Serializing whole model objects in and out of the API.
+  takeaway: >-
+    Use explicit response and request schemas per endpoint and role, and
+    validate responses as well as requests.
+
+- id: owasp-api5-bfla
+  class: api
+  kind: standard
+  title: API5:2023 Broken Function Level Authorization
+  source: OWASP API Security Project
+  year: 2023
+  url: https://api-security.owasp.org/editions/2023/en/0xa5-broken-function-level-authorization/
+  summary: >-
+    Admin or privileged API functions reachable by ordinary users because the
+    only protection was that the UI did not show them.
+  root_cause: >-
+    Role checks missing on some endpoints or methods.
+  takeaway: >-
+    Deny by default at the routing layer and review every admin endpoint for
+    an explicit role check.
+
+- id: github-2012-mass-assignment
+  class: api
+  kind: incident
+  title: Public key security vulnerability and mitigation
+  source: GitHub Blog
+  year: 2012
+  url: https://github.blog/news-insights/the-library/public-key-security-vulnerability-and-mitigation/
+  summary: >-
+    A researcher used a mass assignment flaw in the public key update form to
+    attach his key to another account, then demonstrated it by committing to
+    the Rails repository. GitHub audited keys and fixed the bug.
+  root_cause: >-
+    Framework default that bound every request parameter to model attributes,
+    including the owner field.
+  takeaway: >-
+    Allowlist bindable attributes per action (strong parameters, DTOs) and
+    never accept ownership fields from the client.
+
+- id: peloton-api-exposure
+  class: api
+  kind: research
+  title: Tour de Peloton, exposed user data
+  source: Pen Test Partners
+  year: 2021
+  url: https://www.pentestpartners.com/security-blog/tour-de-peloton-exposed-user-data/
+  summary: >-
+    Peloton API endpoints returned private profile data, including for users
+    who had set their profile to private, to requests that were not properly
+    authenticated. The post includes the disclosure timeline.
+  root_cause: >-
+    Missing authentication on some endpoints and privacy settings enforced
+    only in the client.
+  takeaway: >-
+    Authenticate every API endpoint by default, enforce privacy flags on the
+    server, and respond to vulnerability reports within a defined window.
+
+- id: facebook-2018-view-as
+  class: api
+  kind: incident
+  title: Security update on the View As access token issue
+  source: Meta Newsroom
+  year: 2018
+  url: https://about.fb.com/news/2018/09/security-update/
+  summary: >-
+    A combination of bugs in the View As feature and a video upload tool
+    caused access tokens for the viewed user to be generated and exposed.
+    Meta reset tokens for tens of millions of accounts.
+  root_cause: >-
+    An impersonation style feature that produced real credentials for another
+    user as a side effect.
+  takeaway: >-
+    Features that show the app as another user should never mint that user's
+    tokens. Make sure you can revoke tokens at scale quickly.
+
+- id: owasp-mass-assignment-cheat-sheet
+  class: api
+  kind: guide
+  title: Mass Assignment Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html
+  summary: >-
+    Explains mass assignment and gives framework specific fixes for Spring,
+    .NET, Rails, Django, Laravel, and others.
+  root_cause: >-
+    Automatic binding of request data to internal objects.
+  takeaway: >-
+    Use DTOs or allowlists, and mark sensitive fields read only.
+
+- id: owasp-rest-cheat-sheet
+  class: api
+  kind: guide
+  title: REST Security Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html
+  summary: >-
+    HTTPS, access control, JWT handling, API keys, method restrictions, input
+    validation, and security headers for REST services.
+  root_cause: >-
+    Inconsistent controls across endpoints.
+  takeaway: >-
+    Baseline checklist for new REST services.
+
+- id: owasp-graphql-cheat-sheet
+  class: api
+  kind: guide
+  title: GraphQL Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html
+  summary: >-
+    Query depth and cost limits, batching limits, introspection, field level
+    authorization, and error handling for GraphQL APIs.
+  root_cause: >-
+    Authorization at the endpoint instead of the resolver, and no limits on
+    query cost.
+  takeaway: >-
+    Authorize in resolvers or a data layer, limit depth and cost, and disable
+    introspection in production unless the API is public.
+
+- id: portswigger-graphql
+  class: api
+  kind: guide
+  title: GraphQL API vulnerabilities
+  source: PortSwigger Web Security Academy
+  year: 2024
+  url: https://portswigger.net/web-security/graphql
+  summary: >-
+    Learning material on GraphQL specific issues, including introspection,
+    batching against rate limits, and CSRF on GraphQL endpoints, with a
+    prevention section.
+  root_cause: >-
+    Treating one GraphQL endpoint as one request for rate limiting and access
+    control.
+  takeaway: >-
+    Count operations rather than HTTP requests and require a JSON content type
+    to avoid CSRF.
+
+# Mobile
+
+- id: owasp-masvs
+  class: mobile
+  kind: standard
+  title: OWASP MASVS
+  source: OWASP Mobile Application Security
+  year: 2024
+  url: https://mas.owasp.org/MASVS/
+  summary: >-
+    The verification standard for mobile apps, grouped into storage, crypto,
+    auth, network, platform, code, resilience, and privacy controls.
+  root_cause: >-
+    Mobile apps reviewed with web checklists that miss platform specific risks.
+  takeaway: >-
+    Use MASVS as the requirement set for mobile security reviews.
+
+- id: owasp-mastg
+  class: mobile
+  kind: guide
+  title: OWASP MASTG
+  source: OWASP Mobile Application Security
+  year: 2024
+  url: https://mas.owasp.org/MASTG/
+  summary: >-
+    The testing guide that goes with MASVS, with test cases and tooling notes
+    for Android and iOS.
+  root_cause: >-
+    Not applicable. Reference material.
+  takeaway: >-
+    Pair each MASVS control you adopt with the matching MASTG test.
+
+- id: owasp-maswe
+  class: mobile
+  kind: guide
+  title: OWASP MASWE
+  source: OWASP Mobile Application Security
+  year: 2024
+  url: https://mas.owasp.org/MASWE/
+  summary: >-
+    Mobile Application Security Weakness Enumeration. A catalog of mobile
+    specific weaknesses that links MASVS controls to MASTG tests.
+  root_cause: >-
+    Not applicable. Reference material.
+  takeaway: >-
+    Useful for tagging mobile findings consistently.
+
+- id: android-security-tips
+  class: mobile
+  kind: guide
+  title: Security guidelines
+  source: Android Developers
+  year: 2024
+  url: https://developer.android.com/privacy-and-security/security-tips
+  summary: >-
+    Google's baseline guidance for Android apps, covering data storage,
+    permissions, IPC, networking, WebView, and credentials.
+  root_cause: >-
+    Exported components, world readable files, and secrets in the APK.
+  takeaway: >-
+    Start every Android review from this page and the MASVS.
+
+- id: android-intent-redirection
+  class: mobile
+  kind: guide
+  title: Intent redirection
+  source: Android Developers
+  year: 2024
+  url: https://developer.android.com/privacy-and-security/risks/intent-redirection
+  summary: >-
+    Explains how an exported component that forwards an intent taken from its
+    input lets other apps reach the app's private components.
+  root_cause: >-
+    Launching nested intents received from untrusted callers.
+  takeaway: >-
+    Do not forward untrusted intents. If you must, validate the target
+    component and strip grant flags.
+
+- id: oversecured-protected-components
+  class: mobile
+  kind: research
+  title: Android, access to app protected components
+  source: Oversecured
+  year: 2021
+  url: https://oversecured.com/blog/android-access-to-app-protected-components
+  summary: >-
+    Research showing how intent forwarding and URI permission grants let other
+    apps reach non exported activities and content providers, with examples
+    from real apps.
+  root_cause: >-
+    Exported entry points that pass attacker supplied intents or URIs to
+    internal components.
+  takeaway: >-
+    Keep components unexported by default, review every exported one, and
+    never pass URI permission grant flags through on untrusted data.
+
+- id: android-webview-native-bridges
+  class: mobile
+  kind: guide
+  title: Insecure WebView native bridges
+  source: Android Developers
+  year: 2024
+  url: https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges
+  summary: >-
+    Risks of exposing native methods to JavaScript in a WebView, and how to
+    restrict which origins can call them.
+  root_cause: >-
+    JavaScript interfaces available to any page the WebView loads.
+  takeaway: >-
+    Only load trusted content in WebViews with bridges, and prefer web message
+    listeners with an explicit origin allowlist.
+
+- id: android-network-security-config
+  class: mobile
+  kind: guide
+  title: Network security configuration
+  source: Android Developers
+  year: 2024
+  url: https://developer.android.com/privacy-and-security/security-config
+  summary: >-
+    Declarative control over trusted CAs, cleartext traffic, and certificate
+    pinning for Android apps.
+  root_cause: >-
+    Debug trust settings or cleartext allowances shipped to production.
+  takeaway: >-
+    Disable cleartext, keep debug overrides in debug builds only, and pin with
+    a backup key if you pin at all.
+
+- id: android-app-links-verify
+  class: mobile
+  kind: guide
+  title: Verify Android App Links
+  source: Android Developers
+  year: 2024
+  url: https://developer.android.com/training/app-links/verify-applinks
+  summary: >-
+    How to verify that your app owns the domains it handles links for, so
+    other apps cannot register for the same links.
+  root_cause: >-
+    Custom schemes and unverified links that any app can claim, which matters
+    when links carry OAuth codes or magic login tokens.
+  takeaway: >-
+    Use verified App Links for anything that carries a credential, and never
+    rely on custom URL schemes for OAuth redirects.
+
+- id: apple-associated-domains
+  class: mobile
+  kind: guide
+  title: Supporting associated domains
+  source: Apple Developer Documentation
+  year: 2024
+  url: https://developer.apple.com/documentation/xcode/supporting-associated-domains
+  summary: >-
+    The iOS equivalent of verified links, covering universal links, shared web
+    credentials, and the apple-app-site-association file.
+  root_cause: >-
+    Same as on Android. Unverified custom schemes can be claimed by other apps.
+  takeaway: >-
+    Use universal links for login and payment flows and keep the association
+    file tightly scoped.
+
+- id: android-keystore
+  class: mobile
+  kind: guide
+  title: Android Keystore system
+  source: Android Developers
+  year: 2024
+  url: https://developer.android.com/privacy-and-security/keystore
+  summary: >-
+    Hardware backed key storage on Android, with options for user
+    authentication binding and key use restrictions.
+  root_cause: >-
+    Keys and tokens stored in shared preferences or files in plaintext.
+  takeaway: >-
+    Generate keys inside the Keystore, keep them non exportable, and bind
+    sensitive keys to user authentication.
+
+- id: apple-keychain-services
+  class: mobile
+  kind: guide
+  title: Keychain services
+  source: Apple Developer Documentation
+  year: 2024
+  url: https://developer.apple.com/documentation/security/keychain-services
+  summary: >-
+    API reference for storing secrets on iOS, including accessibility classes
+    that control when an item can be read.
+  root_cause: >-
+    Tokens in UserDefaults or with overly permissive accessibility classes.
+  takeaway: >-
+    Store tokens in the Keychain with a ThisDeviceOnly accessibility class
+    appropriate to the data.
+
+- id: android-play-integrity
+  class: mobile
+  kind: guide
+  title: Play Integrity API
+  source: Android Developers
+  year: 2024
+  url: https://developer.android.com/google/play/integrity
+  summary: >-
+    Lets your server check that requests come from a genuine, unmodified build
+    of your app on a genuine device.
+  root_cause: >-
+    Backends that trust any client that knows the API format.
+  takeaway: >-
+    Verify integrity verdicts on the server for high value actions. Treat it as
+    a risk signal, not as authentication.
+
+- id: apple-platform-security
+  class: mobile
+  kind: guide
+  title: Apple Platform Security
+  source: Apple Support
+  year: 2024
+  url: https://support.apple.com/guide/security/welcome/web
+  summary: >-
+    Apple's description of hardware security, data protection classes, app
+    sandboxing, and platform services across its devices.
+  root_cause: >-
+    Not applicable. Reference material.
+  takeaway: >-
+    Read the data protection sections before choosing how an iOS app stores
+    sensitive data.
+
+# Cloud and tenant isolation
+
+- id: wiz-chaosdb
+  class: cloud
+  kind: research
+  title: ChaosDB, how we hacked thousands of Azure customers' databases
+  source: Wiz Research
+  year: 2021
+  url: https://www.wiz.io/blog/chaosdb-how-we-hacked-thousands-of-azure-customers-databases
+  summary: >-
+    A notebook feature added to Azure Cosmos DB could be used to obtain
+    credentials that exposed other customers' database keys. Microsoft
+    disabled the feature and asked customers to rotate keys.
+  root_cause: >-
+    A new feature that weakened isolation between tenants in a managed service.
+  takeaway: >-
+    As a customer, rotate keys when a provider asks, prefer identity based
+    access over shared keys, and switch off managed features you do not use.
+
+- id: wiz-38tb-sas-token
+  class: cloud
+  kind: incident
+  title: 38TB of data accidentally exposed by Microsoft AI researchers
+  source: Wiz Research
+  year: 2023
+  url: https://www.wiz.io/blog/38-terabytes-of-private-data-accidentally-exposed-by-microsoft-ai-researchers
+  summary: >-
+    A public GitHub repo for AI models shared a storage link with a SAS token
+    that granted full control of an entire storage account, with a very long
+    expiry. It exposed backups and internal messages.
+  root_cause: >-
+    Account level SAS tokens with broad permissions and no practical way to
+    track or revoke them.
+  takeaway: >-
+    Prefer user delegation SAS with short expiry, scope tokens to a single
+    container and read only, and scan repos for shared storage links.
+
+- id: mandiant-unc5537-snowflake
+  class: cloud
+  kind: incident
+  title: UNC5537 targets Snowflake customer instances for data theft and extortion
+  source: Google Cloud Threat Intelligence (Mandiant)
+  year: 2024
+  url: https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion
+  summary: >-
+    A threat group logged into customer Snowflake accounts with credentials
+    stolen by infostealer malware, some of them years old, and stole data
+    from many organizations. The platform itself was not breached.
+  root_cause: >-
+    Accounts without MFA, credentials that were never rotated, and no network
+    allow lists on the data platform.
+  takeaway: >-
+    Enforce MFA on every SaaS data platform, restrict logins to known
+    networks, and rotate service credentials on a schedule.
+
+- id: aws-s3-block-public-access
+  class: cloud
+  kind: guide
+  title: Blocking public access to your Amazon S3 storage
+  source: AWS Documentation
+  year: 2024
+  url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html
+  summary: >-
+    How the account and bucket level Block Public Access settings override
+    bucket policies and ACLs.
+  root_cause: >-
+    Buckets made public by a single policy or ACL change.
+  takeaway: >-
+    Turn on Block Public Access at the account level and handle the few real
+    public buckets through a reviewed exception, ideally behind a CDN.
+
+- id: owasp-secrets-management-cheat-sheet
+  class: cloud
+  kind: guide
+  title: Secrets Management Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+  summary: >-
+    Lifecycle guidance for secrets, covering storage, rotation, access,
+    detection in code and CI, and incident handling.
+  root_cause: >-
+    Long lived static credentials copied into code, images, and pipelines.
+  takeaway: >-
+    Centralize secrets, prefer short lived workload identity, and detect leaks
+    in commits and build logs.
+
+# Software supply chain and CI/CD
+
+- id: sunburst-solarwinds
+  class: supply-chain
+  kind: incident
+  title: Evasive attacker leverages SolarWinds supply chain compromises with SUNBURST backdoor
+  source: Google Cloud Threat Intelligence (Mandiant)
+  year: 2020
+  url: https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor
+  summary: >-
+    The original public analysis of the trojanized SolarWinds Orion updates.
+    Signed updates carried a backdoor to thousands of customers.
+  root_cause: >-
+    Compromise of the vendor's build environment, so malicious code was
+    signed and shipped as a normal release.
+  takeaway: >-
+    Harden and isolate build systems, aim for reproducible and verifiable
+    builds, and limit what monitoring tools can reach on your network.
+
+- id: xz-utils-backdoor
+  class: supply-chain
+  kind: incident
+  title: Backdoor in upstream xz/liblzma leading to SSH server compromise
+  source: oss-security mailing list (Andres Freund)
+  year: 2024
+  url: https://www.openwall.com/lists/oss-security/2024/03/29/4
+  summary: >-
+    The disclosure of CVE-2024-3094. A long running maintainer takeover put a
+    backdoor into xz release tarballs that targeted sshd on some Linux
+    distributions. Found because of a small performance regression.
+  root_cause: >-
+    A trusted maintainer account controlled by the attacker, and release
+    tarballs that contained code not present in the git repository.
+  takeaway: >-
+    Build from source control instead of release tarballs where possible,
+    fund and support critical maintainers, and investigate odd behavior in
+    dependencies.
+
+- id: birsan-dependency-confusion
+  class: supply-chain
+  kind: research
+  title: Dependency confusion
+  source: Alex Birsan
+  year: 2021
+  url: https://medium.com/@alex.birsan/dependency-confusion-4a5d60fec610
+  summary: >-
+    Authorized research showing that build systems at many large companies
+    would install a public package instead of an internal one with the same
+    name if the public version number was higher.
+  root_cause: >-
+    Package managers configured to search public and private registries
+    together without scoping internal names.
+  takeaway: >-
+    Use scoped or namespaced internal packages, point builds at a single
+    proxy registry, reserve internal names publicly, and pin with lockfiles.
+
+- id: npm-event-stream
+  class: supply-chain
+  kind: incident
+  title: Details about the event-stream incident
+  source: npm Blog
+  year: 2018
+  url: https://blog.npmjs.org/post/180565383195/details-about-the-event-stream-incident
+  summary: >-
+    A popular package was handed to a new maintainer who added a dependency
+    with code targeting a specific cryptocurrency wallet application.
+  root_cause: >-
+    Maintainer handover with no vetting, and consumers taking new versions
+    automatically.
+  takeaway: >-
+    Pin and review dependency updates, watch for maintainer changes on
+    critical packages, and use lockfiles in production builds.
+
+- id: codecov-2021
+  class: supply-chain
+  kind: incident
+  title: Bash Uploader security update
+  source: Codecov
+  year: 2021
+  url: https://about.codecov.io/security-update/
+  summary: >-
+    An attacker modified the Codecov Bash Uploader script using a credential
+    taken from the Docker image build process. Customers running it in CI
+    sent their environment variables to the attacker.
+  root_cause: >-
+    A credential exposed in an image build, and CI jobs that piped a remote
+    script into bash with secrets in the environment.
+  takeaway: >-
+    Verify checksums or signatures for downloaded tools, keep secrets out of
+    jobs that do not need them, and rotate CI secrets after any tool compromise.
+
+- id: tj-actions-changed-files-stepsecurity
+  class: supply-chain
+  kind: incident
+  title: tj-actions/changed-files action is compromised
+  source: StepSecurity
+  year: 2025
+  url: https://www.stepsecurity.io/blog/harden-runner-detection-tj-actions-changed-files-action-is-compromised
+  summary: >-
+    A widely used GitHub Action had its version tags repointed to a malicious
+    commit that printed CI secrets into build logs. Detected through anomalous
+    outbound network calls from runners.
+  root_cause: >-
+    Workflows referencing actions by mutable tags, and an upstream token
+    compromise that let the attacker move those tags.
+  takeaway: >-
+    Pin third party actions to full commit SHAs, restrict runner egress, and
+    review public build logs for leaked secrets.
+
+- id: tj-actions-cisa-alert
+  class: supply-chain
+  kind: advisory
+  title: Supply chain compromise of tj-actions/changed-files and reviewdog/action-setup
+  source: CISA
+  year: 2025
+  url: https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-tj-actionschanged-files-cve-2025-30066-and-reviewdogaction
+  summary: >-
+    CISA alert covering CVE-2025-30066 and the related reviewdog compromise,
+    with recommended actions for affected organizations.
+  root_cause: >-
+    Same as above. Mutable references to compromised third party actions.
+  takeaway: >-
+    Identify affected workflows, rotate any secrets they could read, and move
+    to SHA pinned actions.
+
+- id: github-pwn-requests
+  class: supply-chain
+  kind: guide
+  title: Keeping your GitHub Actions and workflows secure, preventing pwn requests
+  source: GitHub Security Lab
+  year: 2021
+  url: https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/
+  summary: >-
+    Explains why pull_request_target and workflow_run workflows that check out
+    untrusted pull request code are dangerous, and how to split privileged and
+    unprivileged work.
+  root_cause: >-
+    Running untrusted code from forks in a context that has secrets and a
+    write token.
+  takeaway: >-
+    Never build or run fork code in pull_request_target. Use pull_request for
+    untrusted code and pass results to a separate privileged workflow as data.
+
+- id: log4shell-cisa-guidance
+  class: supply-chain
+  kind: advisory
+  title: Apache Log4j vulnerability guidance
+  source: CISA
+  year: 2021
+  url: https://www.cisa.gov/news-events/news/apache-log4j-vulnerability-guidance
+  summary: >-
+    CISA's central page for Log4Shell (CVE-2021-44228), with mitigation
+    guidance and links to the joint advisory.
+  root_cause: >-
+    A logging library that performed JNDI lookups on logged strings, buried
+    deep in dependency trees where many teams did not know they had it.
+  takeaway: >-
+    Keep an SBOM so you can answer "where do we use this" in hours, and patch
+    transitive dependencies, not only direct ones.
+
+- id: apache-logging-security
+  class: supply-chain
+  kind: advisory
+  title: Apache Logging Services security
+  source: Apache Software Foundation
+  year: 2024
+  url: https://logging.apache.org/security.html
+  summary: >-
+    The project's own list of vulnerabilities and fixed versions across Log4j
+    and related libraries.
+  root_cause: >-
+    Not applicable. Vendor advisory list.
+  takeaway: >-
+    Use the vendor source for fixed versions rather than secondary reports.
+
+- id: slsa
+  class: supply-chain
+  kind: standard
+  title: SLSA, Supply chain Levels for Software Artifacts
+  source: OpenSSF
+  year: 2024
+  url: https://slsa.dev/
+  summary: >-
+    A framework of levels for build provenance and build platform hardening.
+  root_cause: >-
+    No way to prove which source and build produced an artifact.
+  takeaway: >-
+    Generate signed provenance for releases and verify it before deploy.
+
+- id: ossf-scorecard
+  class: supply-chain
+  kind: guide
+  title: OpenSSF Scorecard
+  source: OpenSSF
+  year: 2024
+  url: https://github.com/ossf/scorecard
+  summary: >-
+    Automated checks for open source project security practices such as
+    branch protection, pinned dependencies, and token permissions.
+  root_cause: >-
+    Choosing dependencies without looking at how they are maintained.
+  takeaway: >-
+    Run Scorecard on your own repos and use it as one input when adopting
+    new dependencies.
+
+- id: owasp-a08-2021
+  class: supply-chain
+  kind: standard
+  title: OWASP Top 10 A08:2021 Software and Data Integrity Failures
+  source: OWASP
+  year: 2021
+  url: https://top10.owasp.org/A08_2021-Software_and_Data_Integrity_Failures/
+  summary: >-
+    Covers unsigned updates, insecure CI/CD pipelines, and untrusted
+    deserialization.
+  root_cause: >-
+    Code and data accepted without integrity verification.
+  takeaway: >-
+    Sign and verify artifacts and updates and lock down pipeline permissions.
+
+# Injection and client side issues
+
+- id: moveit-cl0p-aa23-158a
+  class: injection
+  kind: advisory
+  title: CL0P ransomware gang exploits CVE-2023-34362 MOVEit vulnerability (AA23-158A)
+  source: CISA and FBI
+  year: 2023
+  url: https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-158a
+  summary: >-
+    A SQL injection in MOVEit Transfer was exploited at scale to steal data
+    from hundreds of organizations through a single file transfer product.
+  root_cause: >-
+    SQL injection in an internet facing product that stored sensitive files.
+  takeaway: >-
+    Use parameterized queries everywhere, inventory internet facing file
+    transfer tools, and be ready to patch or take them offline quickly.
+
+- id: gao-equifax-2018
+  class: injection
+  kind: advisory
+  title: Actions taken by Equifax and federal agencies in response to the 2017 breach
+  source: US Government Accountability Office
+  year: 2018
+  url: https://www.gao.gov/products/gao-18-559
+  summary: >-
+    GAO summary of the Equifax breach, which began with an unpatched Apache
+    Struts flaw in an online dispute portal and exposed data on about 145
+    million people.
+  root_cause: >-
+    A known, patched framework vulnerability left unpatched, plus weak
+    detection, segmentation, and data governance according to Equifax's own
+    findings.
+  takeaway: >-
+    Track framework versions per app, patch critical internet facing flaws
+    within days, segment databases, and make sure traffic inspection keeps
+    working.
+
+- id: owasp-sqli-cheat-sheet
+  class: injection
+  kind: guide
+  title: SQL Injection Prevention Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html
+  summary: >-
+    Parameterized queries, safe stored procedures, allowlist validation for
+    identifiers, and least privilege database accounts.
+  root_cause: >-
+    Queries built with string concatenation.
+  takeaway: >-
+    Parameterize every query and allowlist anything that cannot be a parameter,
+    such as column names.
+
+- id: owasp-xss-cheat-sheet
+  class: injection
+  kind: guide
+  title: Cross Site Scripting Prevention Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+  summary: >-
+    Output encoding by context, safe sinks, framework escape hatches, and
+    where CSP and sanitization fit.
+  root_cause: >-
+    Untrusted data placed in HTML, attributes, JavaScript, or URLs without
+    context aware encoding.
+  takeaway: >-
+    Rely on framework auto escaping, review every escape hatch, and sanitize
+    HTML with a maintained library.
+
+- id: web-dev-trusted-types
+  class: injection
+  kind: guide
+  title: Prevent DOM based cross site scripting vulnerabilities with Trusted Types
+  source: web.dev
+  year: 2024
+  url: https://web.dev/articles/trusted-types
+  summary: >-
+    How Trusted Types lock down dangerous DOM sinks so only reviewed policies
+    can create HTML or script values.
+  root_cause: >-
+    Many scattered uses of innerHTML and similar sinks that are hard to audit.
+  takeaway: >-
+    Roll out Trusted Types in report only mode, fix violations, then enforce.
+
+- id: mdn-csp
+  class: injection
+  kind: guide
+  title: Content Security Policy
+  source: MDN Web Docs
+  year: 2024
+  url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP
+  summary: >-
+    Reference for CSP directives, nonces and hashes, strict CSP, and
+    reporting.
+  root_cause: >-
+    Pages that allow any inline script to run.
+  takeaway: >-
+    Use a nonce or hash based strict CSP as defense in depth, not as the only
+    XSS control.
+
+- id: owasp-deserialization-cheat-sheet
+  class: injection
+  kind: guide
+  title: Deserialization Cheat Sheet
+  source: OWASP Cheat Sheet Series
+  year: 2024
+  url: https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html
+  summary: >-
+    Language specific guidance for Java, .NET, PHP, and Python on avoiding
+    native deserialization of untrusted data.
+  root_cause: >-
+    Native object deserialization on data an attacker can control.
+  takeaway: >-
+    Use data only formats such as JSON with schemas. If native formats are
+    unavoidable, use strict type allowlists.
+
+# HTTP parsing and caching
+
+- id: kettle-http-desync
+  class: http-cache
+  kind: research
+  title: HTTP Desync Attacks, request smuggling reborn
+  source: PortSwigger Research
+  year: 2019
+  url: https://portswigger.net/research/http-desync-attacks-request-smuggling-reborn
+  summary: >-
+    Brought request smuggling back into focus by showing that front end and
+    back end servers often disagree on where one request ends, across many
+    major sites. Includes a section on defense.
+  root_cause: >-
+    Inconsistent handling of Content-Length and Transfer-Encoding between
+    chained HTTP servers, and connection reuse to the back end.
+  takeaway: >-
+    Use HTTP/2 end to end where possible, normalize or reject ambiguous
+    requests at the edge, and keep proxies and servers patched.
+
+- id: kettle-web-cache-poisoning
+  class: http-cache
+  kind: research
+  title: Practical web cache poisoning
+  source: PortSwigger Research
+  year: 2018
+  url: https://portswigger.net/research/practical-web-cache-poisoning
+  summary: >-
+    Showed how request headers that change a response but are not part of the
+    cache key let one user's request affect cached pages served to everyone.
+  root_cause: >-
+    Unkeyed inputs that influence cached responses.
+  takeaway: >-
+    Know your cache key, strip or key on headers the app uses, and avoid
+    reflecting request headers into cacheable responses.
+
+- id: omer-gil-web-cache-deception
+  class: http-cache
+  kind: research
+  title: Web cache deception attack
+  source: Omer Gil
+  year: 2017
+  url: https://omergil.blogspot.com/2017/02/web-cache-deception-attack.html
+  summary: >-
+    Introduced web cache deception, where a cache stores a private page
+    because the URL looks like a static file, making it readable by others.
+  root_cause: >-
+    Caches that decide based on file extension while the app ignores the
+    extra path, and private pages without no-store headers.
+  takeaway: >-
+    Send Cache-Control no-store on authenticated responses, cache by content
+    type and explicit rules, and have the app reject unexpected path suffixes.
+
+# Standards and foundations
+
+- id: owasp-asvs
+  class: foundations
+  kind: standard
+  title: OWASP Application Security Verification Standard
+  source: OWASP
+  year: 2025
+  url: https://asvs.owasp.org/
+  summary: >-
+    A list of verifiable security requirements for web applications at three
+    levels. Good source for acceptance criteria.
+  root_cause: >-
+    Not applicable. Standard.
+  takeaway: >-
+    Pick a level per application risk tier and turn the requirements into
+    tickets and tests.
+
+- id: owasp-wstg
+  class: foundations
+  kind: standard
+  title: OWASP Web Security Testing Guide
+  source: OWASP
+  year: 2023
+  url: https://owasp.org/projects/web-security-testing-guide
+  summary: >-
+    The OWASP testing methodology for web applications, organized by test
+    category.
+  root_cause: >-
+    Not applicable. Standard.
+  takeaway: >-
+    Use for scoping assessments and for building internal test plans.
+
+- id: cwe-top-25
+  class: foundations
+  kind: standard
+  title: CWE Top 25 Most Dangerous Software Weaknesses
+  source: MITRE
+  year: 2024
+  url: https://cwe.mitre.org/top25/
+  summary: >-
+    Ranking of software weaknesses based on real CVE data. Useful for
+    prioritizing secure coding training and SAST rules.
+  root_cause: >-
+    Not applicable. Ranking.
+  takeaway: >-
+    Map your SAST rules and training to the current list.
+
+- id: cisa-secure-by-design
+  class: foundations
+  kind: guide
+  title: Secure by Design
+  source: CISA
+  year: 2024
+  url: https://www.cisa.gov/resources-tools/resources/secure-by-design
+  summary: >-
+    Guidance for software makers on taking ownership of customer security
+    outcomes, including memory safety, MFA by default, and eliminating whole
+    vulnerability classes.
+  root_cause: >-
+    Security pushed onto customers through insecure defaults.
+  takeaway: >-
+    Ship secure defaults and remove classes of bugs at the framework level
+    rather than fixing instances one at a time.

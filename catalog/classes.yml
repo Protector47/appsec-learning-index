@@ -1,0 +1,62 @@
+# Vulnerability classes used by catalog/entries.yml.
+# Order here is the order used in the generated docs.
+- id: access-control
+  title: Access control and IDOR
+  intro: >-
+    Object level and function level authorization failures. Still the most common
+    serious finding in web and API reviews, and usually the cheapest to prevent
+    with a central authorization layer.
+- id: auth-session
+  title: Authentication and session management
+  intro: >-
+    Credential handling, MFA, session tokens, and JWT validation. Several of the
+    incidents here started with a valid session or a stolen password, not a code bug.
+- id: ssrf
+  title: Server side request forgery
+  intro: >-
+    Servers that fetch URLs on behalf of users. The impact depends far more on
+    network position and cloud metadata access than on the bug itself.
+- id: business-logic
+  title: Business logic and race conditions
+  intro: >-
+    Flaws in how a workflow is designed rather than how input is parsed.
+    Scanners rarely find these. Design review and targeted tests do.
+- id: oauth-sso
+  title: OAuth, OIDC, and SAML
+  intro: >-
+    Federated login and token issuance. Most real failures come from redirect URI
+    handling, weak claim validation, and signing key management.
+- id: api
+  title: API security
+  intro: >-
+    REST and GraphQL APIs, where the client is untrusted and every field in a
+    request or response is a decision someone has to make on purpose.
+- id: mobile
+  title: Mobile (Android and iOS)
+  intro: >-
+    Platform guidance and verification standards for mobile apps, plus the
+    Android component and WebView risks that come up in most reviews.
+- id: cloud
+  title: Cloud and tenant isolation
+  intro: >-
+    Storage exposure, credential scope, and multi-tenant isolation in managed
+    services.
+- id: supply-chain
+  title: Software supply chain and CI/CD
+  intro: >-
+    Dependencies, build systems, and pipelines. The common thread is code or
+    credentials trusted more than they should be.
+- id: injection
+  title: Injection and client side issues
+  intro: >-
+    SQL injection, XSS, and deserialization. Old classes, still shipping, with
+    well understood fixes.
+- id: http-cache
+  title: HTTP parsing and caching
+  intro: >-
+    Request smuggling, cache poisoning, and cache deception. These sit between
+    the application and its proxies, so ownership is often unclear.
+- id: foundations
+  title: Standards and foundations
+  intro: >-
+    Verification standards and testing guides that the rest of this index maps to.
